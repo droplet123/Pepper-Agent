@@ -1,0 +1,120 @@
+services:
+
+  # ── Pepper-Agent FastAPI 核心服务 ─────────────────────────────────────
+  pepper-fastapi:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      LANGFUSE_HOST: http://langfuse-web:3001
+      OLLAMA_BASE_URL: http://ollama:11434
+    volumes:
+      - ./data:/app/data          # 向量库 & PDF 持久化
+      - ./outputs:/app/outputs    # 生成文档持久化
+    depends_on:
+      - langfuse-web
+      - ollama
+    restart: unless-stopped
+
+  # ── Ollama 本地大模型服务 ─────────────────────────────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
+  # ── Langfuse v3 自托管全套服务 ────────────────────────────────────────
+
+  langfuse-web:
+    image: langfuse/langfuse:3
+    ports:
+      - "3001:3000"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://langfuse:langfuse@langfuse-postgres:5432/langfuse
+      REDIS_CONNECTION_STRING: redis://langfuse-redis:6379
+      NEXTAUTH_URL: http://localhost:3001
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:-changeme_nextauth_secret}
+      SALT: ${LANGFUSE_SALT:-changeme_salt}
+      LANGFUSE_S3_MEDIA_UPLOAD_ENABLED: "true"
+      LANGFUSE_S3_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_ACCESS_KEY_ID: minioadmin
+      LANGFUSE_S3_SECRET_ACCESS_KEY: minioadmin
+      LANGFUSE_S3_BUCKET: langfuse
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ""
+    depends_on:
+      - langfuse-postgres
+      - langfuse-redis
+      - langfuse-minio
+      - clickhouse
+    restart: unless-stopped
+
+  langfuse-worker:
+    image: langfuse/langfuse-worker:3
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://langfuse:langfuse@langfuse-postgres:5432/langfuse
+      REDIS_CONNECTION_STRING: redis://langfuse-redis:6379
+      LANGFUSE_S3_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_ACCESS_KEY_ID: minioadmin
+      LANGFUSE_S3_SECRET_ACCESS_KEY: minioadmin
+      LANGFUSE_S3_BUCKET: langfuse
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ""
+    depends_on:
+      - langfuse-postgres
+      - langfuse-redis
+      - langfuse-minio
+      - clickhouse
+    restart: unless-stopped
+
+  langfuse-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_PASSWORD: langfuse
+      POSTGRES_DB: langfuse
+    volumes:
+      - langfuse_postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  langfuse-redis:
+    image: redis:7-alpine
+    volumes:
+      - langfuse_redis_data:/data
+    restart: unless-stopped
+
+  langfuse-minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - langfuse_minio_data:/data
+    ports:
+      - "9001:9001"   # MinIO 控制台（可选暴露）
+    restart: unless-stopped
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24-alpine
+    volumes:
+      - langfuse_clickhouse_data:/var/lib/clickhouse
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    restart: unless-stopped
+
+volumes:
+  ollama_data:
+  langfuse_postgres_data:
+  langfuse_redis_data:
+  langfuse_minio_data:
+  langfuse_clickhouse_data:

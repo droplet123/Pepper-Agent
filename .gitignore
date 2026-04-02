@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Environment — never commit real secrets
+.env
+
+# Generated outputs
+outputs/
+
+# Vector store (rebuilt via `python main.py build`)
+data/vector_store/
+
+# OS
+.DS_Store
+Thumbs.db

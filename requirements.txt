@@ -1,0 +1,33 @@
+# LangGraph / LangChain
+langgraph>=1.1.0
+langchain>=1.2.0
+langchain-community>=0.3.0
+langchain-openai>=0.3.0
+
+# 向量库
+faiss-cpu>=1.8.0
+langchain-community>=0.3.0   # FAISSVectorStore
+
+# PDF 解析
+PyMuPDF>=1.27.0
+
+# Embedding（本地，BAAI/bge-m3 中英文）
+sentence-transformers>=3.0.0
+langchain-huggingface>=0.1.0
+
+# 配置管理
+pydantic-settings>=2.0.0
+python-dotenv>=1.0.0
+
+# 工具
+tiktoken>=0.7.0
+python-docx>=1.1.0              # 解析 Word 文档（风格学习）+ 导出 .docx
+graphviz>=0.20.1                # 渲染 Graphviz DOT 为 PNG（需系统安装 graphviz 二进制）
+
+# API 服务
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+pydantic>=2.0.0
+
+# 链路追踪
+langfuse>=2.0.0
